@@ -1,0 +1,185 @@
+{
+  "info": {
+    "name": "Spotter Fuel Route Optimizer API",
+    "description": "GeoDjango + PostGIS + Redis + OSRM optimal fuel-stop routing API. Open the 'Visualize' tab on any 200 response to view the interactive Leaflet map rendered directly from the returned GeoJSON.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:8000"
+    }
+  ],
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "if (pm.response.code === 200) {",
+          "  const data = pm.response.json();",
+          "  const template = `",
+          "  <!DOCTYPE html>",
+          "  <html>",
+          "  <head>",
+          "    <meta charset='utf-8' />",
+          "    <link rel='stylesheet' href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css' />",
+          "    <script src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'></script>",
+          "    <style>",
+          "      body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, sans-serif; background: #0f172a; color: #f8fafc; }",
+          "      #header { padding: 12px 16px; display: flex; flex-wrap: wrap; gap: 16px; align-items: center; background: #1e293b; border-bottom: 1px solid #334155; font-size: 13px; }",
+          "      .stat strong { color: #38bdf8; }",
+          "      #map { width: 100%; height: calc(100vh - 54px); }",
+          "    </style>",
+          "  </head>",
+          "  <body>",
+          "    <div id='header'>",
+          "      <div class='stat'><strong>Route:</strong> {{route.start.label}} &rarr; {{route.finish.label}}</div>",
+          "      <div class='stat'><strong>Distance:</strong> {{route.distance_miles}} mi</div>",
+          "      <div class='stat'><strong>Stops:</strong> {{fuel_summary.stops_count}}</div>",
+          "      <div class='stat'><strong>Fuel Purchased:</strong> {{fuel_summary.fuel_purchased_gallons}} gal</div>",
+          "      <div class='stat'><strong>Total Fuel Spend:</strong> \${{fuel_summary.total_fuel_cost_usd}}</div>",
+          "      <div class='stat'><strong>External Calls:</strong> {{meta.external_api_calls}} (cached: {{meta.cached}})</div>",
+          "    </div>",
+          "    <div id='map'></div>",
+          "    <script>",
+          "      pm.getData(function (err, payload) {",
+          "        const map = L.map('map');",
+          "        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {",
+          "          attribution: '&copy; OpenStreetMap contributors'",
+          "        }).addTo(map);",
+          "        const geoLayer = L.geoJSON(payload.map_geojson, {",
+          "          style: function(feature) {",
+          "            if (feature.properties.role === 'route') {",
+          "              return { color: '#2563eb', weight: 4, opacity: 0.9 };",
+          "            }",
+          "          },",
+          "          pointToLayer: function(feature, latlng) {",
+          "            const role = feature.properties.role;",
+          "            const color = role === 'start' ? '#16a34a' : role === 'finish' ? '#dc2626' : '#f59e0b';",
+          "            return L.circleMarker(latlng, { radius: role === 'fuel_stop' ? 8 : 9, fillColor: color, color: '#0f172a', weight: 2, fillOpacity: 0.95 });",
+          "          },",
+          "          onEachFeature: function(feature, layer) {",
+          "            const p = feature.properties;",
+          "            if (p.role === 'fuel_stop') {",
+          "              layer.bindPopup(",
+          "                '<b>Stop #' + p.stop_number + ': ' + p.name + '</b><br/>' +",
+          "                p.address + ', ' + p.city + ', ' + p.state + '<br/>' +",
+          "                'Mile ' + p.mile_marker + ' &bull; $' + p.price_per_gallon + '/gal<br/>' +",
+          "                'Buy ' + p.gallons_purchased + ' gal &rarr; <b>$' + p.cost_usd + '</b>'",
+          "              );",
+          "            } else if (p.role === 'start' || p.role === 'finish') {",
+          "              layer.bindPopup('<b>' + p.role.toUpperCase() + ':</b> ' + p.label);",
+          "            }",
+          "          }",
+          "        }).addTo(map);",
+          "        map.fitBounds(geoLayer.getBounds(), { padding: [30, 30] });",
+          "      });",
+          "    </script>",
+          "  </body>",
+          "  </html>`;",
+          "  pm.visualizer.set(template, data);",
+          "}"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "Coast-to-Coast (Los Angeles, CA -> New York, NY)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": {
+          "raw": "{{base_url}}/api/route/",
+          "host": ["{{base_url}}"],
+          "path": ["api", "route", ""]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"start\": \"Los Angeles, CA\",\n  \"finish\": \"New York, NY\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Mid-Range with Reserve (Chicago, IL -> Dallas, TX)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": {
+          "raw": "{{base_url}}/api/route/",
+          "host": ["{{base_url}}"],
+          "path": ["api", "route", ""]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"start\": \"Chicago, IL\",\n  \"finish\": \"Dallas, TX\",\n  \"reserve_miles\": 25\n}"
+        }
+      }
+    },
+    {
+      "name": "Short Route <= 500 mi — 0 Stops (Dallas, TX -> Houston, TX)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": {
+          "raw": "{{base_url}}/api/route/",
+          "host": ["{{base_url}}"],
+          "path": ["api", "route", ""]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"start\": \"Dallas, TX\",\n  \"finish\": \"Houston, TX\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Street Address + Coordinates Input",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": {
+          "raw": "{{base_url}}/api/route/",
+          "host": ["{{base_url}}"],
+          "path": ["api", "route", ""]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"start\": \"1600 Pennsylvania Ave NW, Washington, DC\",\n  \"finish\": {\n    \"lat\": 25.7617,\n    \"lng\": -80.1918\n  }\n}"
+        }
+      }
+    },
+    {
+      "name": "Validation Error — Non-US Location (400)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": {
+          "raw": "{{base_url}}/api/route/",
+          "host": ["{{base_url}}"],
+          "path": ["api", "route", ""]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"start\": \"Toronto, Canada\",\n  \"finish\": \"Chicago, IL\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Validation Error — Non-Contiguous US (422)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": {
+          "raw": "{{base_url}}/api/route/",
+          "host": ["{{base_url}}"],
+          "path": ["api", "route", ""]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"start\": \"Honolulu, HI\",\n  \"finish\": \"Los Angeles, CA\"\n}"
+        }
+      }
+    }
+  ]
+}
