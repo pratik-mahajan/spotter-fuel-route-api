@@ -1,0 +1,14 @@
+docker-compose.yml
+  h_645e416f5e40ca 1-31
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "42d54a89e4d79f52979ad3f6ad33c3de05a52892",
+  "prompts": {},
+  "humans": {
+    "h_645e416f5e40ca": {
+      "author": "pratik-mahajan <mahajanp.gurudatta.min19@itbhu.ac.in>"
+    }
+  }
+}
