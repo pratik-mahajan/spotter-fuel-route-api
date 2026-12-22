@@ -1,0 +1,18 @@
+routing/services/geojson.py
+  h_645e416f5e40ca 1-80
+routing/urls.py
+  h_645e416f5e40ca 1-7
+routing/views.py
+  h_645e416f5e40ca 1-187
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2f9e0887e294581d91d938e75f221a20e55009b1",
+  "prompts": {},
+  "humans": {
+    "h_645e416f5e40ca": {
+      "author": "pratik-mahajan <mahajanp.gurudatta.min19@itbhu.ac.in>"
+    }
+  }
+}
