@@ -1,0 +1,19 @@
+routing/migrations/0001_initial.py
+  s_c44adbce71dc65::t_57686ecc4f4709 1-32
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a61275d3bce77477f9ee9a98008f5721b65f2af8",
+  "prompts": {},
+  "sessions": {
+    "s_c44adbce71dc65": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "4207a576-b239-4136-b55b-09ad27d97470",
+        "model": "headless"
+      },
+      "human_author": "pratik-mahajan <mahajanp.gurudatta.min19@itbhu.ac.in>"
+    }
+  }
+}
