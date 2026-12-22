@@ -1,0 +1,14 @@
+routing/management/commands/load_fuel_stations.py
+  h_645e416f5e40ca 1-64
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a4d074b9db257e2e36a57e8f6f8bda9eba1d136a",
+  "prompts": {},
+  "humans": {
+    "h_645e416f5e40ca": {
+      "author": "pratik-mahajan <mahajanp.gurudatta.min19@itbhu.ac.in>"
+    }
+  }
+}
