@@ -1,0 +1,14 @@
+routing/services/spatial.py
+  h_645e416f5e40ca 1-104
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5d9db1cb4c340477510d537bdc42d47fa1a24887",
+  "prompts": {},
+  "humans": {
+    "h_645e416f5e40ca": {
+      "author": "pratik-mahajan <mahajanp.gurudatta.min19@itbhu.ac.in>"
+    }
+  }
+}
