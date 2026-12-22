@@ -1,0 +1,19 @@
+data/geocoded_fuel_stations.csv
+  s_c44adbce71dc65::t_9bd31599bd7002 1-6627
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c09df364620d62c9a4d2fd7b3760ba9293017645",
+  "prompts": {},
+  "sessions": {
+    "s_c44adbce71dc65": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "4207a576-b239-4136-b55b-09ad27d97470",
+        "model": "headless"
+      },
+      "human_author": "pratik-mahajan <mahajanp.gurudatta.min19@itbhu.ac.in>"
+    }
+  }
+}
