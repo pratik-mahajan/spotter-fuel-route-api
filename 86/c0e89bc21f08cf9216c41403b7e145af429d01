@@ -1,0 +1,19 @@
+data/fuel-prices-for-be-assessment.csv
+  s_c44adbce71dc65::t_d366691faa9065 1-8152
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "86c0e89bc21f08cf9216c41403b7e145af429d01",
+  "prompts": {},
+  "sessions": {
+    "s_c44adbce71dc65": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "4207a576-b239-4136-b55b-09ad27d97470",
+        "model": "headless"
+      },
+      "human_author": "pratik-mahajan <mahajanp.gurudatta.min19@itbhu.ac.in>"
+    }
+  }
+}
