@@ -6,18 +6,12 @@ from django.conf import settings
 from django.core.cache import cache
 
 from routing.constants import (
-    DISPLAY_SIMPLIFY_TOLERANCE_DEG,
     METERS_PER_MILE,
     OSRM_CACHE_TTL_SECONDS,
+    ROUTE_SIMPLIFY_TOLERANCE_DEG,
 )
+from routing.errors import RoutingError
 from routing.services.geocoding import ResolvedLocation
-
-
-class RoutingError(Exception):
-    def __init__(self, message: str, status_code: int = 502) -> None:
-        super().__init__(message)
-        self.message = message
-        self.status_code = status_code
 
 
 @dataclass(frozen=True)
@@ -72,7 +66,7 @@ def _build_route_geometry(
 ) -> RouteGeometry:
     linestring_wkt = "LINESTRING(" + ", ".join(f"{lng} {lat}" for lng, lat in coordinates) + ")"
     if encoded_display is None:
-        display = simplify_coordinates(coordinates, DISPLAY_SIMPLIFY_TOLERANCE_DEG)
+        display = simplify_coordinates(coordinates, ROUTE_SIMPLIFY_TOLERANCE_DEG)
         encoded = polyline.encode([(lat, lng) for lng, lat in display])
     else:
         encoded = encoded_display
@@ -128,7 +122,7 @@ def fetch_route(start: ResolvedLocation, finish: ResolvedLocation) -> tuple[Rout
         response.raise_for_status()
         data = response.json()
     except httpx.HTTPError as exc:
-        raise RoutingError(f"Routing service request failed: {exc}", status_code=502) from exc
+        raise RoutingError(f"Routing service request failed: {exc}") from exc
 
     code = data.get("code")
     routes = data.get("routes") or []
@@ -138,15 +132,12 @@ def fetch_route(start: ResolvedLocation, finish: ResolvedLocation) -> tuple[Rout
             status_code=422,
         )
     if code != "Ok":
-        raise RoutingError(
-            f"Routing service returned error: {data.get('message') or code}",
-            status_code=502,
-        )
+        raise RoutingError(f"Routing service returned error: {data.get('message') or code}")
 
     primary = routes[0]
     coordinates = primary["geometry"]["coordinates"]
     if len(coordinates) < 2:
-        raise RoutingError("Routing service returned invalid route geometry.", status_code=502)
+        raise RoutingError("Routing service returned invalid route geometry.")
 
     distance_meters = float(primary["distance"])
     duration_seconds = float(primary["duration"])

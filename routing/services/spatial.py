@@ -2,7 +2,7 @@ from dataclasses import dataclass
 
 from django.db import connection
 
-from routing.constants import CORRIDOR_SIMPLIFY_TOLERANCE_DEG, METERS_PER_MILE
+from routing.constants import METERS_PER_MILE, ROUTE_SIMPLIFY_TOLERANCE_DEG
 from routing.services.mileposts import MilepostIndex
 
 
@@ -61,7 +61,7 @@ def find_stations_along_route(
     with connection.cursor() as cursor:
         cursor.execute(
             _CORRIDOR_SQL,
-            [linestring_wkt, CORRIDOR_SIMPLIFY_TOLERANCE_DEG, METERS_PER_MILE, radius_meters],
+            [linestring_wkt, ROUTE_SIMPLIFY_TOLERANCE_DEG, METERS_PER_MILE, radius_meters],
         )
         rows = cursor.fetchall()
 

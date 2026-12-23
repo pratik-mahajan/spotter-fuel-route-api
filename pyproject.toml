@@ -1,7 +1,7 @@
 [project]
 name = "spotter-fuel-route-api"
 version = "1.0.0"
-description = "Optimal fuel stop routing API across the contiguous USA using GeoDjango, PostGIS, Redis, and OSRM"
+description = "Optimal fuel stop routing API across the contiguous USA using Django, PostGIS, Redis, and OSRM"
 requires-python = ">=3.12"
 dependencies = [
     "django>=5.2",

@@ -2,7 +2,7 @@ import csv
 import hashlib
 import re
 import unicodedata
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from functools import lru_cache
 from typing import Any
 
@@ -20,13 +20,7 @@ from routing.constants import (
     NON_CONTIGUOUS_US_STATES,
     STATE_NAME_TO_ABBR,
 )
-
-
-class LocationValidationError(Exception):
-    def __init__(self, message: str, status_code: int = 400) -> None:
-        super().__init__(message)
-        self.message = message
-        self.status_code = status_code
+from routing.errors import LocationValidationError
 
 
 @dataclass(frozen=True)
@@ -112,7 +106,7 @@ def lookup_city_state_offline(city: str, state: str) -> tuple[float, float, str]
 
 def _parse_state_abbr(raw_state: str) -> str | None:
     token = _WHITESPACE_RE.sub(" ", raw_state.strip().upper())
-    if len(token) == 2 and (token in ALLOWED_US_ROUTE_STATES or token in NON_CONTIGUOUS_US_STATES):
+    if token in ALLOWED_US_ROUTE_STATES or token in NON_CONTIGUOUS_US_STATES:
         return token
     return STATE_NAME_TO_ABBR.get(token)
 
@@ -171,8 +165,7 @@ def _geocode_via_nominatim(text: str, field_name: str) -> tuple[ResolvedLocation
 
     if not results:
         raise LocationValidationError(
-            f"Could not find {field_name} location '{text}'.",
-            status_code=400,
+            f"Could not find {field_name} location '{text}'."
         )
 
     hit = results[0]
@@ -180,8 +173,7 @@ def _geocode_via_nominatim(text: str, field_name: str) -> tuple[ResolvedLocation
     country_code = str(address.get("country_code", "")).lower()
     if country_code != "us":
         raise LocationValidationError(
-            f"{field_name.capitalize()} location '{text}' must be within the USA.",
-            status_code=400,
+            f"{field_name.capitalize()} location '{text}' must be within the USA."
         )
 
     iso_state = str(address.get("ISO3166-2-lvl4", "")).upper()
@@ -204,16 +196,7 @@ def _geocode_via_nominatim(text: str, field_name: str) -> tuple[ResolvedLocation
         lng=lng,
         source="nominatim",
     )
-    cache.set(
-        cache_key,
-        {
-            "label": resolved.label,
-            "lat": resolved.lat,
-            "lng": resolved.lng,
-            "source": resolved.source,
-        },
-        timeout=GEOCODE_CACHE_TTL_SECONDS,
-    )
+    cache.set(cache_key, asdict(resolved), timeout=GEOCODE_CACHE_TTL_SECONDS)
     return resolved, 1
 
 
@@ -221,42 +204,30 @@ def resolve_location(raw_input: Any, field_name: str) -> tuple[ResolvedLocation,
     if isinstance(raw_input, dict):
         if "lat" not in raw_input or ("lng" not in raw_input and "lon" not in raw_input):
             raise LocationValidationError(
-                f"{field_name} coordinate object must include 'lat' and 'lng'.",
-                status_code=400,
+                f"{field_name} coordinate object must include 'lat' and 'lng'."
             )
         try:
             lat = float(raw_input["lat"])
             lng = float(raw_input["lng"] if "lng" in raw_input else raw_input["lon"])
         except (TypeError, ValueError) as exc:
             raise LocationValidationError(
-                f"{field_name} coordinates 'lat' and 'lng' must be valid numbers.",
-                status_code=400,
+                f"{field_name} coordinates 'lat' and 'lng' must be valid numbers."
             ) from exc
 
         if not (-90.0 <= lat <= 90.0 and -180.0 <= lng <= 180.0):
             raise LocationValidationError(
-                f"{field_name} coordinates ({lat}, {lng}) are out of range.",
-                status_code=400,
+                f"{field_name} coordinates ({lat}, {lng}) are out of range."
             )
         if not is_within_contiguous_us(lat, lng):
             raise LocationValidationError(
-                f"{field_name.capitalize()} coordinates ({lat}, {lng}) must be within the contiguous USA.",
-                status_code=400,
+                f"{field_name.capitalize()} coordinates ({lat}, {lng}) must be within the contiguous USA."
             )
-        return (
-            ResolvedLocation(
-                label=f"{lat:.4f}, {lng:.4f}",
-                lat=lat,
-                lng=lng,
-                source="coordinates",
-            ),
-            0,
-        )
+        label = f"{lat:.4f}, {lng:.4f}"
+        return ResolvedLocation(label, lat, lng, source="coordinates"), 0
 
     if not isinstance(raw_input, str) or not raw_input.strip():
         raise LocationValidationError(
-            f"{field_name} must be a non-empty US location string or a {{'lat', 'lng'}} object.",
-            status_code=400,
+            f"{field_name} must be a non-empty US location string or a {{'lat', 'lng'}} object."
         )
 
     text = raw_input.strip()
