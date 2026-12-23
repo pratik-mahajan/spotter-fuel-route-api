@@ -72,11 +72,20 @@ class FetchRouteTests(SimpleTestCase):
 
     def test_no_route_maps_to_422(self):
         with mock.patch.object(
-            osrm._osrm_client, "get", return_value=_osrm_response({"code": "NoRoute", "routes": []})
+            osrm._osrm_client, "get", return_value=_osrm_response({"code": "NoRoute"}, status=400)
         ):
             with self.assertRaises(osrm.RoutingError) as ctx:
                 osrm.fetch_route(START, FINISH)
         self.assertEqual(ctx.exception.status_code, 422)
+
+    def test_other_osrm_errors_map_to_502(self):
+        for payload, status in [({"code": "InvalidQuery"}, 400), ({}, 503)]:
+            with self.subTest(status=status), mock.patch.object(
+                osrm._osrm_client, "get", return_value=_osrm_response(payload, status)
+            ):
+                with self.assertRaises(osrm.RoutingError) as ctx:
+                    osrm.fetch_route(START, FINISH)
+                self.assertEqual(ctx.exception.status_code, 502)
 
     def test_upstream_failure_maps_to_502(self):
         with mock.patch.object(osrm._osrm_client, "get", side_effect=httpx.ConnectError("boom")):

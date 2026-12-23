@@ -119,14 +119,15 @@ def fetch_route(start: ResolvedLocation, finish: ResolvedLocation) -> tuple[Rout
                 "geometries": "geojson",
             },
         )
-        response.raise_for_status()
+        if response.status_code != 400:  # OSRM sends NoRoute and other error codes as a 400
+            response.raise_for_status()
         data = response.json()
-    except httpx.HTTPError as exc:
+    except (httpx.HTTPError, ValueError) as exc:
         raise RoutingError(f"Routing service request failed: {exc}") from exc
 
     code = data.get("code")
     routes = data.get("routes") or []
-    if code == "NoRoute" or not routes:
+    if code == "NoRoute" or (code == "Ok" and not routes):
         raise RoutingError(
             "No drivable route found between start and finish locations.",
             status_code=422,

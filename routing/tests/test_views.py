@@ -32,10 +32,9 @@ class RouteViewTests(SimpleTestCase):
         self.assertEqual(self.post({"start": "Denver, CO"}).status_code, 400)
 
     def test_rejects_out_of_range_reserve(self):
-        self.assertEqual(
-            self.post({"start": "Denver, CO", "finish": "Chicago, IL", "reserve_miles": 500}).status_code,
-            400,
-        )
+        for reserve in (-1, 500, float("nan")):
+            body = {"start": "Denver, CO", "finish": "Chicago, IL", "reserve_miles": reserve}
+            self.assertEqual(self.post(body).status_code, 400)
 
     def test_rejects_non_contiguous_location(self):
         response = self.post({"start": "Honolulu, HI", "finish": "Denver, CO"})
