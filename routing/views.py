@@ -16,7 +16,8 @@ from routing.constants import (
 from routing.services.geocoding import LocationValidationError, resolve_location
 from routing.services.geojson import build_route_geojson
 from routing.services.optimizer import FuelPlan, InfeasibleRouteError, optimize_fuel_stops
-from routing.services.osrm import RoutingError, fetch_route
+from routing.services.mileposts import MilepostIndex
+from routing.services.osrm import RouteGeometry, RoutingError, fetch_route
 from routing.services.spatial import find_stations_along_route
 
 
@@ -29,14 +30,14 @@ def _response_cache_key(start_raw: Any, finish_raw: Any, reserve_miles: float) -
         },
         sort_keys=True,
     )
-    return f"route_resp:v1:{hashlib.sha256(canonical.encode('utf-8')).hexdigest()}"
+    return f"route_resp:v2:{hashlib.sha256(canonical.encode('utf-8')).hexdigest()}"
 
 
 def _plan_with_adaptive_corridor(
-    linestring_wkt: str,
-    distance_miles: float,
+    route: RouteGeometry,
     reserve_miles: float,
 ) -> tuple[FuelPlan, float]:
+    distance_miles = route.distance_miles
     usable_range = MAX_RANGE_MILES - reserve_miles
     if distance_miles <= usable_range:
         return (
@@ -44,14 +45,19 @@ def _plan_with_adaptive_corridor(
             DEFAULT_CORRIDOR_MILES,
         )
 
-    candidates = find_stations_along_route(linestring_wkt, distance_miles, DEFAULT_CORRIDOR_MILES)
+    mileposts = MilepostIndex(route.coordinates, distance_miles)
+    candidates = find_stations_along_route(
+        route.linestring_wkt, mileposts, distance_miles, DEFAULT_CORRIDOR_MILES
+    )
     try:
         return (
             optimize_fuel_stops(candidates, distance_miles, reserve_miles=reserve_miles),
             DEFAULT_CORRIDOR_MILES,
         )
     except InfeasibleRouteError:
-        widened = find_stations_along_route(linestring_wkt, distance_miles, WIDENED_CORRIDOR_MILES)
+        widened = find_stations_along_route(
+            route.linestring_wkt, mileposts, distance_miles, WIDENED_CORRIDOR_MILES
+        )
         return (
             optimize_fuel_stops(widened, distance_miles, reserve_miles=reserve_miles),
             WIDENED_CORRIDOR_MILES,
@@ -105,11 +111,7 @@ def route_optimize_view(request: HttpRequest) -> JsonResponse:
         start_loc, start_calls = resolve_location(payload["start"], "start")
         finish_loc, finish_calls = resolve_location(payload["finish"], "finish")
         route, route_calls = fetch_route(start_loc, finish_loc)
-        plan, corridor_miles = _plan_with_adaptive_corridor(
-            route.linestring_wkt,
-            route.distance_miles,
-            reserve_miles,
-        )
+        plan, corridor_miles = _plan_with_adaptive_corridor(route, reserve_miles)
     except LocationValidationError as exc:
         return JsonResponse({"error": exc.message}, status=exc.status_code)
     except RoutingError as exc:

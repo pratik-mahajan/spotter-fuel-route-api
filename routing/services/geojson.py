@@ -16,7 +16,7 @@ def build_route_geojson(
             "type": "Feature",
             "geometry": {
                 "type": "LineString",
-                "coordinates": route.coordinates,
+                "coordinates": route.display_coordinates,
             },
             "properties": {
                 "role": "route",
