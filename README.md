@@ -10,7 +10,8 @@ A fast Django API backed by PostGIS and Redis that takes start and finish locati
   - `"City, State"` inputs resolve locally against `data/us_cities.csv` (0 external calls) → **1 OSRM call total**.
   - Raw `{lat, lng}` coordinate inputs → **1 OSRM call total**.
   - Arbitrary street addresses fall back to Nominatim (Redis-cached for 7 days) → **≤ 3 external calls** worst case.
-- **PostGIS Corridor Matching:** Queries stations within a **15-mile** corridor via `ST_DWithin` and computes exact spheroidal mileposts along the route (`ST_LineLocatePoint` + `ST_LineSubstring`), adaptively widening to **30 miles** only if a sparse highway gap exceeds the vehicle's range.
+- **Full-Resolution Route Geometry:** OSRM is called with `overview=full` (~34k vertices for LA → NY). The `simplified` overview has ~50 points cross-country, cuts corners, and measures ~6% short of the real driving distance, which would place stations too early and could strand the truck. The full line is used for all distance math; a Douglas-Peucker–thinned copy (~2.5k points) is what goes into the response and map.
+- **PostGIS Corridor Matching:** Queries stations within a **15-mile** corridor via `ST_DWithin` against the GiST index, adaptively widening to **30 miles** only if a sparse highway gap exceeds the vehicle's range. Each station is located on the full line with `ST_LineLocatePoint`, and that position is converted to a driven-mile marker with a precomputed cumulative-distance table (`routing/services/mileposts.py`) scaled to OSRM's reported distance, so mile markers and trip length share one frame of reference. Corridor query: ~0.2 s for a cross-country route.
 - **Optimal Fuel Algorithm:** Vehicle has a **500-mile max range** (50-gallon tank at **10 mpg**), starts full, and optimizes en-route fuel purchases with the provably globally optimal **Next-Cheaper-Station Greedy (partial refueling)** algorithm in `O(N)` time.
 
 ## Prerequisites
@@ -71,6 +72,27 @@ Returns:
 - `400 Bad Request`: invalid JSON, missing fields, invalid `reserve_miles`, or non-US location.
 - `422 Unprocessable Entity`: non-contiguous US location (e.g., AK/HI), unroutable pair, or no feasible fuel chain within range.
 - `502 Bad Gateway`: upstream OSRM or Nominatim failure.
+
+## Tests
+
+```bash
+docker compose up -d          # the corridor query tests run against PostGIS
+uv run python manage.py test routing
+```
+
+- `test_optimizer.py`: worked examples plus a property test that checks the greedy against an exhaustive dynamic-programming search on 1,500 random routes (with and without a reserve, including infeasible ones).
+- `test_mileposts.py`: fraction → mile conversion, including the longitude-shrinks-with-latitude case.
+- `test_osrm.py`: full-geometry request, caching, error mapping (OSRM is mocked).
+- `test_views.py`: validation, response shape, response cache, adaptive corridor widening (routing and DB mocked).
+- `test_spatial.py`: corridor filter, ordering, dedupe and mile markers against real PostGIS.
+
+## Assumptions & Limitations
+
+- The truck **starts with a full tank that is already paid for**; only fuel bought en route is counted in `total_fuel_cost_usd`.
+- Station coordinates are **city-level** (the dataset has addresses but no coordinates; geocoded via the Census gazetteer), so several stations can share one point and `off_route_miles` is approximate. The detour to and from a station is not added to the trip distance.
+- Coverage follows the provided dataset. It has only 8 California stations, so e.g. San Francisco → Las Vegas correctly returns `422` (no station within the first 500 miles).
+- Prices are treated as static; the optimizer may buy a small top-up at a station when that is the cheapest feasible plan.
+- Uses the public OSRM demo server and Nominatim by default; both are rate-limited and not meant for production traffic (`OSRM_BASE_URL` / `NOMINATIM_BASE_URL` are configurable).
 
 ## Postman Demo & Map Visualization
 
