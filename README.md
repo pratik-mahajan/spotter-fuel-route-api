@@ -12,7 +12,7 @@ A fast Django API backed by PostGIS and Redis that takes start and finish locati
   - Arbitrary street addresses fall back to Nominatim (Redis-cached for 7 days) → **≤ 3 external calls** worst case.
 - **Full-Resolution Route Geometry:** OSRM is called with `overview=full` (~34k vertices for LA → NY). The `simplified` overview has ~50 points cross-country, cuts corners, and measures ~6% short of the real driving distance, which would place stations too early and could strand the truck. The full line is used for all distance math; a Douglas-Peucker–thinned copy (~2.5k points) is what goes into the response and map.
 - **PostGIS Corridor Matching:** Queries stations within a **15-mile** corridor via `ST_DWithin` against the GiST index, adaptively widening to **30 miles** only if a sparse highway gap exceeds the vehicle's range. Each station is located on the full line with `ST_LineLocatePoint`, and that position is converted to a driven-mile marker with a precomputed cumulative-distance table (`routing/services/mileposts.py`) scaled to OSRM's reported distance, so mile markers and trip length share one frame of reference. Corridor query: ~0.2 s for a cross-country route.
-- **Optimal Fuel Algorithm:** Vehicle has a **500-mile max range** (50-gallon tank at **10 mpg**), starts full, and optimizes en-route fuel purchases with the provably globally optimal **Next-Cheaper-Station Greedy (partial refueling)** algorithm in `O(N)` time.
+- **Optimal Fuel Algorithm:** Vehicle has a **500-mile max range** (50-gallon tank at **10 mpg**), starts full, and optimizes en-route fuel purchases with the provably globally optimal **Next-Cheaper-Station Greedy (partial refueling)** algorithm.
 
 ## Prerequisites
 
