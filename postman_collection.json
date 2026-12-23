@@ -38,7 +38,7 @@
           "      <div class='stat'><strong>Distance:</strong> {{route.distance_miles}} mi</div>",
           "      <div class='stat'><strong>Stops:</strong> {{fuel_summary.stops_count}}</div>",
           "      <div class='stat'><strong>Fuel Purchased:</strong> {{fuel_summary.fuel_purchased_gallons}} gal</div>",
-          "      <div class='stat'><strong>Total Fuel Spend:</strong> ${{fuel_summary.total_fuel_cost_usd}}</div>",
+          "      <div class='stat'><strong>Total Fuel Spend:</strong> \\${{fuel_summary.total_fuel_cost_usd}}</div>",
           "      <div class='stat'><strong>External Calls:</strong> {{meta.external_api_calls}} (cached: {{meta.cached}})</div>",
           "    </div>",
           "    <div id='map'></div>",
